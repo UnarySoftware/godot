@@ -154,6 +154,9 @@ protected:
 
 	static void _bind_methods();
 
+	virtual void on_material_override_set() {}
+	virtual void on_material_overlay_set() {}
+
 public:
 	void set_cast_shadows_setting(ShadowCastingSetting p_shadow_casting_setting);
 	ShadowCastingSetting get_cast_shadows_setting() const;

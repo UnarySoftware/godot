@@ -158,8 +158,16 @@ void MeshInstance3DGizmoPlugin::redraw(EditorNode3DGizmo *p_gizmo) {
 
 	const Ref<Material> handles_material = get_material("handles");
 
-	if (m.is_null()) {
-		return; //none
+	if (m.is_null())
+	{
+		Ref<ArrayMesh> fallback_mesh = MeshInstance3D::get_fallback_mesh();
+
+		if (fallback_mesh.is_null())
+		{
+			return; //none
+		}
+
+		m = fallback_mesh;
 	}
 
 	Ref<TriangleMesh> tm;

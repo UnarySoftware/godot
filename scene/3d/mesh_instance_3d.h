@@ -44,6 +44,17 @@ class SkinReference;
 class MeshInstance3D : public GeometryInstance3D {
 	GDCLASS(MeshInstance3D, GeometryInstance3D);
 
+private:
+	static Ref<ArrayMesh> _fallback_mesh;
+	static Ref<ShaderMaterial> _fallback_material;
+	bool _using_fallback = false;
+
+	static void _try_initialize_fallbacks();
+
+	void _apply_fallback();
+	void _clear_fallback();
+	bool _has_any_user_material() const;
+
 protected:
 	Ref<Mesh> mesh;
 	Ref<Skin> skin;
@@ -57,6 +68,8 @@ protected:
 
 	void _mesh_changed();
 	void _resolve_skeleton_path();
+	void on_material_override_set() override;
+	void on_material_overlay_set() override;
 
 protected:
 	bool _set(const StringName &p_name, const Variant &p_value);
@@ -71,6 +84,8 @@ protected:
 	bool _property_get_revert(const StringName &p_name, Variant &r_property) const;
 
 public:
+	static Ref<ArrayMesh> get_fallback_mesh();
+	static void cleanup_fallbacks();
 	static constexpr AncestralClass static_ancestral_class = AncestralClass::MESH_INSTANCE_3D;
 
 #ifndef DISABLE_DEPRECATED

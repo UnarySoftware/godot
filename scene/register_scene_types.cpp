@@ -1366,6 +1366,7 @@ void unregister_scene_types() {
 	PanoramaSkyMaterial::cleanup_shader();
 	ProceduralSkyMaterial::cleanup_shader();
 	FogMaterial::cleanup_shader();
+	MeshInstance3D::cleanup_fallbacks();
 #endif // _3D_DISABLED
 
 	ParticleProcessMaterial::finish_shaders();

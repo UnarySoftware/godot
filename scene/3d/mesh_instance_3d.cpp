@@ -49,7 +49,88 @@
 #include "servers/navigation_3d/navigation_server_3d.h"
 #endif // NAVIGATION_3D_DISABLED
 
+#include "mesh_instance_3d_fallback_data.h"
+#include "mesh_instance_3d_fallback_shader.h"
 #include <cfloat> // FLT_EPSILON
+
+Ref<ArrayMesh> MeshInstance3D::_fallback_mesh;
+Ref<ShaderMaterial> MeshInstance3D::_fallback_material;
+
+void MeshInstance3D::cleanup_fallbacks() {
+	if (_fallback_mesh.is_valid()) {
+		_fallback_mesh.unref();
+	}
+
+	if (_fallback_material.is_valid()) {
+		_fallback_material.unref();
+	}
+}
+
+void MeshInstance3D::_try_initialize_fallbacks() {
+	if (_fallback_mesh.is_valid()) {
+		return;
+	}
+
+	_fallback_mesh = create_fallback_mesh();
+
+	Ref<Shader> shader;
+	shader.instantiate();
+	shader->set_code(FALLBACK_SHADER_CODE);
+
+	_fallback_material.instantiate();
+	_fallback_material->set_shader(shader);
+}
+
+Ref<ArrayMesh> MeshInstance3D::get_fallback_mesh()
+{
+	return _fallback_mesh;
+}
+
+bool MeshInstance3D::_has_any_user_material() const {
+	if (get_material_override().is_valid() || get_material_overlay().is_valid()) {
+		return true;
+	}
+	for (int i = 0; i < surface_override_materials.size(); i++) {
+		if (surface_override_materials[i].is_valid()) {
+			return true;
+		}
+	}
+	if (mesh.is_valid()) {
+		for (int i = 0; i < mesh->get_surface_count(); i++) {
+			if (mesh->surface_get_material(i).is_valid()) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+void MeshInstance3D::_apply_fallback() {
+	ERR_FAIL_COND(_fallback_material.is_null());
+	RS::get_singleton()->instance_set_surface_override_material(get_instance(), 0, _fallback_material->get_rid());
+	_using_fallback = true;
+}
+
+void MeshInstance3D::_clear_fallback() {
+	if (!_using_fallback) {
+		return;
+	}
+	RS::get_singleton()->instance_set_surface_override_material(get_instance(), 0, RID());
+	_using_fallback = false;
+}
+
+void MeshInstance3D::on_material_override_set() {
+	_clear_fallback();
+	if (!mesh.is_valid() && !_has_any_user_material()) {
+		_apply_fallback();
+	}
+}
+void MeshInstance3D::on_material_overlay_set() {
+	_clear_fallback();
+	if (!mesh.is_valid() && !_has_any_user_material()) {
+		_apply_fallback();
+	}
+}
 
 #ifndef NAVIGATION_3D_DISABLED
 Callable MeshInstance3D::_navmesh_source_geometry_parsing_callback;
@@ -126,18 +207,26 @@ void MeshInstance3D::set_mesh(const Ref<Mesh> &p_mesh) {
 		mesh->disconnect_changed(callable_mp(this, &MeshInstance3D::_mesh_changed));
 	}
 
+	_clear_fallback();
 	mesh = p_mesh;
 
 	if (mesh.is_valid()) {
-		// If mesh is a PrimitiveMesh, calling get_rid on it can trigger a changed callback
-		// so do this before connecting _mesh_changed.
 		set_base(mesh->get_rid());
 		mesh->connect_changed(callable_mp(this, &MeshInstance3D::_mesh_changed));
 		_mesh_changed();
 	} else {
 		blend_shape_tracks.clear();
 		blend_shape_properties.clear();
-		set_base(RID());
+
+		if (_fallback_mesh.is_valid()) {
+			set_base(_fallback_mesh->get_rid());
+			if (!_has_any_user_material()) {
+				_apply_fallback();
+			}
+		} else {
+			set_base(RID());
+		}
+
 		update_gizmos();
 	}
 
@@ -353,13 +442,25 @@ void MeshInstance3D::_notification(int p_what) {
 		case NOTIFICATION_ENTER_TREE: {
 #ifndef DISABLE_DEPRECATED
 			if (upgrading_skeleton_compat) {
-				if (skeleton_path.is_empty() && Object::cast_to<Skeleton3D>(get_parent())) {
+				if (skeleton_path.is_empty() &&
+						Object::cast_to<Skeleton3D>(get_parent())) {
 					skeleton_path = NodePath("..");
 				}
 			}
 #endif
 			_resolve_skeleton_path();
+
+			// If mesh is currently empty, start rendering the fallback now.
+			if (mesh.is_null() && _fallback_mesh.is_valid()) {
+				set_base(_fallback_mesh->get_rid());
+
+				if (!_has_any_user_material() && _fallback_material.is_valid()) {
+					_apply_fallback();
+				}
+			}
+
 		} break;
+
 		case NOTIFICATION_TRANSLATION_CHANGED: {
 			if (mesh.is_valid()) {
 				mesh->notification(NOTIFICATION_TRANSLATION_CHANGED);
@@ -381,6 +482,17 @@ void MeshInstance3D::set_surface_override_material(int p_surface, const Ref<Mate
 		RS::get_singleton()->instance_set_surface_override_material(get_instance(), p_surface, surface_override_materials[p_surface]->get_rid());
 	} else {
 		RS::get_singleton()->instance_set_surface_override_material(get_instance(), p_surface, RID());
+	}
+
+	if (mesh.is_null()) {
+		if (_has_any_user_material()) {
+			_clear_fallback();
+			set_base(RID());
+		} else {
+			if (!_using_fallback) {
+				_apply_fallback();
+			}
+		}
 	}
 }
 
@@ -901,6 +1013,7 @@ void MeshInstance3D::navmesh_parse_source_geometry(const Ref<NavigationMesh> &p_
 #endif // NAVIGATION_3D_DISABLED
 
 void MeshInstance3D::_bind_methods() {
+	_try_initialize_fallbacks();
 	ClassDB::bind_method(D_METHOD("set_mesh", "mesh"), &MeshInstance3D::set_mesh);
 	ClassDB::bind_method(D_METHOD("get_mesh"), &MeshInstance3D::get_mesh);
 	ClassDB::bind_method(D_METHOD("set_skeleton_path", "skeleton_path"), &MeshInstance3D::set_skeleton_path);

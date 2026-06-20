@@ -593,6 +593,43 @@ TextureStorage::TextureStorage() {
 	}
 
 	{
+		// Create missing texture
+
+		RD::TextureFormat tformat;
+		tformat.format = RD::DATA_FORMAT_R8G8B8A8_UNORM;
+		tformat.width = 4;
+		tformat.height = 4;
+		tformat.usage_bits = RD::TEXTURE_USAGE_SAMPLING_BIT | RD::TEXTURE_USAGE_CAN_UPDATE_BIT;
+		tformat.texture_type = RD::TEXTURE_TYPE_2D;
+
+		Vector<uint8_t> pv;
+		pv.resize(16 * 4);
+		for (int i = 0; i < 16; i++) {
+			int x = i % 4;
+			int y = i / 4;
+			bool is_magenta = (x ^ y) & 1; // true XOR checkerboard
+
+			if (is_magenta) {
+				pv.set(i * 4 + 0, 255);
+				pv.set(i * 4 + 1, 0);
+				pv.set(i * 4 + 2, 255);
+			} else {
+				pv.set(i * 4 + 0, 0);
+				pv.set(i * 4 + 1, 0);
+				pv.set(i * 4 + 2, 0);
+			}
+
+			pv.set(i * 4 + 3, 255);
+		}
+
+		{
+			Vector<Vector<uint8_t>> vpv;
+			vpv.push_back(pv);
+			default_rd_textures[DEFAULT_RD_TEXTURE_MISSING] = RD::get_singleton()->texture_create(tformat, RD::TextureView(), vpv);
+		}
+	}
+
+	{
 		Vector<String> sdf_modes;
 		sdf_modes.push_back("\n#define MODE_LOAD\n");
 		sdf_modes.push_back("\n#define MODE_LOAD_SHRINK\n");

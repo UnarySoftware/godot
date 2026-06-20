@@ -35,6 +35,7 @@
 #include "servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h"
 #include "servers/rendering/renderer_rd/renderer_compositor_rd.h"
 #include "servers/rendering/renderer_rd/storage_rd/material_storage.h"
+#include "servers/rendering/renderer_rd/storage_rd/texture_storage.h"
 
 using namespace RendererSceneRenderImplementation;
 
@@ -918,24 +919,37 @@ void SceneShaderForwardClustered::init(const String p_defines) {
 // Default 3D material shader (Forward+).
 
 shader_type spatial;
+render_mode unshaded;
 
-void vertex() {
-	ROUGHNESS = 0.8;
-}
+uniform sampler2D default_texture : filter_nearest, repeat_enable;
 
 void fragment() {
-	ALBEDO = vec3(0.6);
-	ROUGHNESS = 0.8;
-	METALLIC = 0.2;
+    mat4 inv_model = inverse(MODEL_MATRIX);
+    vec3 local_pos = (inv_model * INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+    vec3 local_normal = abs(mat3(inv_model) * mat3(INV_VIEW_MATRIX) * NORMAL);
+    local_normal = pow(local_normal, vec3(8.0));
+    local_normal /= (local_normal.x + local_normal.y + local_normal.z);
+    vec4 tex_x = texture(default_texture, local_pos.zy);
+    vec4 tex_y = texture(default_texture, local_pos.xz);
+    vec4 tex_z = texture(default_texture, local_pos.xy);
+    ALBEDO = (tex_x * local_normal.x + tex_y * local_normal.y + tex_z * local_normal.z).rgb;
 }
 )");
+		RendererRD::TextureStorage *texture_storage = RendererRD::TextureStorage::get_singleton();
+
+		RID default_rd_tex = texture_storage->texture_rd_get_default(RendererRD::TextureStorage::DEFAULT_RD_TEXTURE_MISSING);
+
+		RID default_tex = texture_storage->texture_allocate();
+		texture_storage->texture_rd_initialize(default_tex, default_rd_tex);
+
+		material_storage->shader_set_default_texture_parameter(default_shader, "default_texture", default_tex, 0);
 		default_material = material_storage->material_allocate();
 		material_storage->material_initialize(default_material);
 		material_storage->material_set_shader(default_material, default_shader);
 
+		material_storage->_update_queued_materials(); // flush deferred updates
 		MaterialData *md = static_cast<MaterialData *>(material_storage->material_get_data(default_material, RendererRD::MaterialStorage::SHADER_TYPE_3D));
 		default_shader_rd = md->shader_data->get_shader_variant(PIPELINE_VERSION_COLOR_PASS, 0, false);
-
 		default_material_shader_ptr = md->shader_data;
 		default_material_uniform_set = md->uniform_set;
 	}
