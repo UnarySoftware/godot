@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="PhysicsIntersectionResult3D" inherits="RefCounted" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Holds a single intersection found by a 3D point or shape query.
+	</brief_description>
+	<description>
+		Describes one of the shapes reported by [method PhysicsDirectSpaceState3D.intersect_point] or [method PhysicsDirectSpaceState3D.intersect_shape].
+	</description>
+	<tutorials>
+		<link title="Physics introduction">$DOCS_URL/tutorials/physics/physics_introduction.html</link>
+	</tutorials>
+	<methods>
+		<method name="get_collider" qualifiers="const">
+			<return type="Object" />
+			<description>
+				Returns the colliding object.
+			</description>
+		</method>
+		<method name="get_collider_id" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the colliding object's ID.
+			</description>
+		</method>
+		<method name="get_rid" qualifiers="const">
+			<return type="RID" />
+			<description>
+				Returns the intersecting object's [RID].
+			</description>
+		</method>
+		<method name="get_shape" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the shape index of the colliding shape.
+			</description>
+		</method>
+	</methods>
+</class>

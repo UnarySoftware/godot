@@ -361,68 +361,52 @@ void PhysicsShapeQueryParameters3D::_bind_methods() {
 
 /////////////////////////////////////
 
-Dictionary PhysicsDirectSpaceState3D::_intersect_ray(RequiredParam<PhysicsRayQueryParameters3D> rp_ray_query) {
-	EXTRACT_PARAM_OR_FAIL_V(p_ray_query, rp_ray_query, Dictionary());
+Ref<PhysicsRayQueryResult3D> PhysicsDirectSpaceState3D::_intersect_ray(RequiredParam<PhysicsRayQueryParameters3D> rp_ray_query) {
+	EXTRACT_PARAM_OR_FAIL_V(p_ray_query, rp_ray_query, Ref<PhysicsRayQueryResult3D>());
 
-	RayResult result;
-	bool res = intersect_ray(p_ray_query->get_parameters(), result);
+	Ref<PhysicsRayQueryResult3D> result;
+	result.instantiate();
 
-	if (!res) {
-		return Dictionary();
+	if (!intersect_ray(p_ray_query->get_parameters(), *result->get_result_ptr())) {
+		return Ref<PhysicsRayQueryResult3D>();
 	}
 
-	Dictionary d;
-	d["position"] = result.position;
-	d["normal"] = result.normal;
-	d["face_index"] = result.face_index;
-	d["collider_id"] = result.collider_id;
-	d["collider"] = result.collider;
-	d["shape"] = result.shape;
-	d["rid"] = result.rid;
-
-	return d;
+	return result;
 }
 
-TypedArray<Dictionary> PhysicsDirectSpaceState3D::_intersect_point(RequiredParam<PhysicsPointQueryParameters3D> rp_point_query, int p_max_results) {
-	EXTRACT_PARAM_OR_FAIL_V(p_point_query, rp_point_query, TypedArray<Dictionary>());
+TypedArray<PhysicsIntersectionResult3D> PhysicsDirectSpaceState3D::_intersect_point(RequiredParam<PhysicsPointQueryParameters3D> rp_point_query, int p_max_results) {
+	EXTRACT_PARAM_OR_FAIL_V(p_point_query, rp_point_query, TypedArray<PhysicsIntersectionResult3D>());
 
 	Vector<ShapeResult> ret;
 	ret.resize(p_max_results);
 
 	int rc = intersect_point(p_point_query->get_parameters(), ret.ptrw(), ret.size());
 
-	if (rc == 0) {
-		return TypedArray<Dictionary>();
-	}
-
-	TypedArray<Dictionary> r;
+	TypedArray<PhysicsIntersectionResult3D> r;
 	r.resize(rc);
 	for (int i = 0; i < rc; i++) {
-		Dictionary d;
-		d["rid"] = ret[i].rid;
-		d["collider_id"] = ret[i].collider_id;
-		d["collider"] = ret[i].collider;
-		d["shape"] = ret[i].shape;
-		r[i] = d;
+		Ref<PhysicsIntersectionResult3D> result;
+		result.instantiate();
+		*result->get_result_ptr() = ret[i];
+		r[i] = result;
 	}
 	return r;
 }
 
-TypedArray<Dictionary> PhysicsDirectSpaceState3D::_intersect_shape(RequiredParam<PhysicsShapeQueryParameters3D> rp_shape_query, int p_max_results) {
-	EXTRACT_PARAM_OR_FAIL_V(p_shape_query, rp_shape_query, TypedArray<Dictionary>());
+TypedArray<PhysicsIntersectionResult3D> PhysicsDirectSpaceState3D::_intersect_shape(RequiredParam<PhysicsShapeQueryParameters3D> rp_shape_query, int p_max_results) {
+	EXTRACT_PARAM_OR_FAIL_V(p_shape_query, rp_shape_query, TypedArray<PhysicsIntersectionResult3D>());
 
 	Vector<ShapeResult> sr;
 	sr.resize(p_max_results);
 	int rc = intersect_shape(p_shape_query->get_parameters(), sr.ptrw(), sr.size());
-	TypedArray<Dictionary> ret;
+
+	TypedArray<PhysicsIntersectionResult3D> ret;
 	ret.resize(rc);
 	for (int i = 0; i < rc; i++) {
-		Dictionary d;
-		d["rid"] = sr[i].rid;
-		d["collider_id"] = sr[i].collider_id;
-		d["collider"] = sr[i].collider;
-		d["shape"] = sr[i].shape;
-		ret[i] = d;
+		Ref<PhysicsIntersectionResult3D> result;
+		result.instantiate();
+		*result->get_result_ptr() = sr[i];
+		ret[i] = result;
 	}
 
 	return ret;
@@ -461,25 +445,17 @@ TypedArray<Vector3> PhysicsDirectSpaceState3D::_collide_shape(RequiredParam<Phys
 	return r;
 }
 
-Dictionary PhysicsDirectSpaceState3D::_get_rest_info(RequiredParam<PhysicsShapeQueryParameters3D> rp_shape_query) {
-	EXTRACT_PARAM_OR_FAIL_V(p_shape_query, rp_shape_query, Dictionary());
+Ref<PhysicsRestInfoResult3D> PhysicsDirectSpaceState3D::_get_rest_info(RequiredParam<PhysicsShapeQueryParameters3D> rp_shape_query) {
+	EXTRACT_PARAM_OR_FAIL_V(p_shape_query, rp_shape_query, Ref<PhysicsRestInfoResult3D>());
 
-	ShapeRestInfo sri;
+	Ref<PhysicsRestInfoResult3D> result;
+	result.instantiate();
 
-	bool res = rest_info(p_shape_query->get_parameters(), &sri);
-	Dictionary r;
-	if (!res) {
-		return r;
+	if (!rest_info(p_shape_query->get_parameters(), result->get_result_ptr())) {
+		return Ref<PhysicsRestInfoResult3D>();
 	}
 
-	r["point"] = sri.point;
-	r["normal"] = sri.normal;
-	r["rid"] = sri.rid;
-	r["collider_id"] = sri.collider_id;
-	r["shape"] = sri.shape;
-	r["linear_velocity"] = sri.linear_velocity;
-
-	return r;
+	return result;
 }
 
 PhysicsDirectSpaceState3D::PhysicsDirectSpaceState3D() {
@@ -653,6 +629,34 @@ void PhysicsTestMotionResult3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_collider_shape", "collision_index"), &PhysicsTestMotionResult3D::get_collider_shape, DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("get_collision_local_shape", "collision_index"), &PhysicsTestMotionResult3D::get_collision_local_shape, DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("get_collision_depth", "collision_index"), &PhysicsTestMotionResult3D::get_collision_depth, DEFVAL(0));
+}
+
+///////////////////////////////////////
+
+void PhysicsRayQueryResult3D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("get_position"), &PhysicsRayQueryResult3D::get_position);
+	ClassDB::bind_method(D_METHOD("get_normal"), &PhysicsRayQueryResult3D::get_normal);
+	ClassDB::bind_method(D_METHOD("get_rid"), &PhysicsRayQueryResult3D::get_rid);
+	ClassDB::bind_method(D_METHOD("get_collider_id"), &PhysicsRayQueryResult3D::get_collider_id);
+	ClassDB::bind_method(D_METHOD("get_collider"), &PhysicsRayQueryResult3D::get_collider);
+	ClassDB::bind_method(D_METHOD("get_shape"), &PhysicsRayQueryResult3D::get_shape);
+	ClassDB::bind_method(D_METHOD("get_face_index"), &PhysicsRayQueryResult3D::get_face_index);
+}
+
+void PhysicsIntersectionResult3D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("get_rid"), &PhysicsIntersectionResult3D::get_rid);
+	ClassDB::bind_method(D_METHOD("get_collider_id"), &PhysicsIntersectionResult3D::get_collider_id);
+	ClassDB::bind_method(D_METHOD("get_collider"), &PhysicsIntersectionResult3D::get_collider);
+	ClassDB::bind_method(D_METHOD("get_shape"), &PhysicsIntersectionResult3D::get_shape);
+}
+
+void PhysicsRestInfoResult3D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("get_point"), &PhysicsRestInfoResult3D::get_point);
+	ClassDB::bind_method(D_METHOD("get_normal"), &PhysicsRestInfoResult3D::get_normal);
+	ClassDB::bind_method(D_METHOD("get_rid"), &PhysicsRestInfoResult3D::get_rid);
+	ClassDB::bind_method(D_METHOD("get_collider_id"), &PhysicsRestInfoResult3D::get_collider_id);
+	ClassDB::bind_method(D_METHOD("get_shape"), &PhysicsRestInfoResult3D::get_shape);
+	ClassDB::bind_method(D_METHOD("get_linear_velocity"), &PhysicsRestInfoResult3D::get_linear_velocity);
 }
 
 ///////////////////////////////////////

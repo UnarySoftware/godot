@@ -104,6 +104,32 @@ void ResourceLoader::remove_resource_format_loader(RequiredParam<ResourceFormatL
 	::ResourceLoader::remove_resource_format_loader(p_format_loader);
 }
 
+void ResourceLoader::add_detour(RequiredParam<ResourceLoaderDetour> rp_detour, bool p_at_front) {
+	EXTRACT_PARAM_OR_FAIL(p_detour, rp_detour);
+	::ResourceLoaderDetours::add_detour(p_detour, p_at_front);
+}
+
+void ResourceLoader::remove_detour(RequiredParam<ResourceLoaderDetour> rp_detour) {
+	EXTRACT_PARAM_OR_FAIL(p_detour, rp_detour);
+	::ResourceLoaderDetours::remove_detour(p_detour);
+}
+
+bool ResourceLoader::has_detour(RequiredParam<ResourceLoaderDetour> rp_detour) {
+	EXTRACT_PARAM_OR_FAIL_V(p_detour, rp_detour, false);
+	return ::ResourceLoaderDetours::has_detour(p_detour);
+}
+
+TypedArray<ResourceLoaderDetour> ResourceLoader::get_detours() {
+	Vector<Ref<ResourceLoaderDetour>> detours = ::ResourceLoaderDetours::get_detours();
+
+	TypedArray<ResourceLoaderDetour> ret;
+	ret.resize(detours.size());
+	for (int i = 0; i < detours.size(); i++) {
+		ret[i] = detours[i];
+	}
+	return ret;
+}
+
 void ResourceLoader::set_abort_on_missing_resources(bool p_abort) {
 	::ResourceLoader::set_abort_on_missing_resources(p_abort);
 }
@@ -151,6 +177,10 @@ void ResourceLoader::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_recognized_extensions_for_type", "type"), &ResourceLoader::get_recognized_extensions_for_type);
 	ClassDB::bind_method(D_METHOD("add_resource_format_loader", "format_loader", "at_front"), &ResourceLoader::add_resource_format_loader, DEFVAL(false));
 	ClassDB::bind_method(D_METHOD("remove_resource_format_loader", "format_loader"), &ResourceLoader::remove_resource_format_loader);
+	ClassDB::bind_method(D_METHOD("add_detour", "detour", "at_front"), &ResourceLoader::add_detour, DEFVAL(false));
+	ClassDB::bind_method(D_METHOD("remove_detour", "detour"), &ResourceLoader::remove_detour);
+	ClassDB::bind_method(D_METHOD("has_detour", "detour"), &ResourceLoader::has_detour);
+	ClassDB::bind_method(D_METHOD("get_detours"), &ResourceLoader::get_detours);
 	ClassDB::bind_method(D_METHOD("set_abort_on_missing_resources", "abort"), &ResourceLoader::set_abort_on_missing_resources);
 	ClassDB::bind_method(D_METHOD("get_dependencies", "path"), &ResourceLoader::get_dependencies);
 	ClassDB::bind_method(D_METHOD("has_cached", "path"), &ResourceLoader::has_cached);

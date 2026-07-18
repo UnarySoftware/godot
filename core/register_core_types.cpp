@@ -63,6 +63,7 @@
 #include "core/io/resource_format_binary.h"
 #include "core/io/resource_importer.h"
 #include "core/io/resource_loader.h"
+#include "core/io/resource_loader_detour.h"
 #include "core/io/resource_saver.h"
 #include "core/io/resource_uid.h"
 #include "core/io/stream_peer_gzip.h"
@@ -155,6 +156,7 @@ void register_core_types() {
 
 	GDREGISTER_CLASS(ResourceFormatLoader);
 	GDREGISTER_CLASS(ResourceFormatSaver);
+	GDREGISTER_CLASS(ResourceLoaderDetour);
 
 	if constexpr (GD_IS_CLASS_ENABLED(Translation)) {
 		resource_format_po.instantiate();

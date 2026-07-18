@@ -14,6 +14,16 @@
 		<link title="Operating System Testing Demo">https://godotengine.org/asset-library/asset/2789</link>
 	</tutorials>
 	<methods>
+		<method name="add_detour">
+			<return type="void" />
+			<param index="0" name="detour" type="ResourceLoaderDetour" />
+			<param index="1" name="at_front" type="bool" default="false" />
+			<description>
+				Registers a [ResourceLoaderDetour], which is then handed every resource that finishes loading and whose extension it recognizes, before that resource is passed on to whoever requested the load. See [ResourceLoaderDetour] for details.
+				Detours are chained in registration order. If [param at_front] is [code]true[/code], the detour is placed first in the chain instead of last.
+				[b]Note:[/b] The extensions the detour recognizes are queried here, once. Re-register the detour to change them.
+			</description>
+		</method>
 		<method name="add_resource_format_loader">
 			<return type="void" />
 			<param index="0" name="format_loader" type="ResourceFormatLoader" />
@@ -57,6 +67,12 @@
 				[/codeblock]
 			</description>
 		</method>
+		<method name="get_detours">
+			<return type="ResourceLoaderDetour[]" />
+			<description>
+				Returns the registered [ResourceLoaderDetour]s, in the order they are chained in.
+			</description>
+		</method>
 		<method name="get_recognized_extensions_for_type">
 			<return type="PackedStringArray" />
 			<param index="0" name="type" type="String" />
@@ -77,6 +93,13 @@
 			<description>
 				Returns whether a cached resource is available for the given [param path].
 				Once a resource has been loaded by the engine, it is cached in memory for faster access, and future calls to the [method load] method will use the cached version. The cached resource can be overridden by using [method Resource.take_over_path] on a new resource for that same path.
+			</description>
+		</method>
+		<method name="has_detour">
+			<return type="bool" />
+			<param index="0" name="detour" type="ResourceLoaderDetour" />
+			<description>
+				Returns whether the given [ResourceLoaderDetour] is registered.
 			</description>
 		</method>
 		<method name="list_directory">
@@ -135,6 +158,13 @@
 			<description>
 				Loads the resource using threads. If [param use_sub_threads] is [code]true[/code], multiple threads will be used to load the resource, which makes loading faster, but may affect the main thread (and thus cause game slowdowns).
 				The [param cache_mode] parameter defines whether and how the cache should be used or updated when loading the resource.
+			</description>
+		</method>
+		<method name="remove_detour">
+			<return type="void" />
+			<param index="0" name="detour" type="ResourceLoaderDetour" />
+			<description>
+				Unregisters a previously added [ResourceLoaderDetour]. It will no longer receive loaded resources.
 			</description>
 		</method>
 		<method name="remove_resource_format_loader">

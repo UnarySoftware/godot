@@ -33,6 +33,7 @@
 #include "core/debugger/engine_profiler.h"
 #include "core/io/logger.h"
 #include "core/io/resource_loader.h"
+#include "core/io/resource_loader_detour.h"
 #include "core/io/resource_saver.h"
 #include "core/object/class_db.h"
 #include "core/object/script_backtrace.h"
@@ -78,6 +79,10 @@ public:
 	Vector<String> get_recognized_extensions_for_type(const String &p_type);
 	void add_resource_format_loader(RequiredParam<ResourceFormatLoader> p_format_loader, bool p_at_front);
 	void remove_resource_format_loader(RequiredParam<ResourceFormatLoader> p_format_loader);
+	void add_detour(RequiredParam<ResourceLoaderDetour> p_detour, bool p_at_front);
+	void remove_detour(RequiredParam<ResourceLoaderDetour> p_detour);
+	bool has_detour(RequiredParam<ResourceLoaderDetour> p_detour);
+	TypedArray<ResourceLoaderDetour> get_detours();
 	void set_abort_on_missing_resources(bool p_abort);
 	PackedStringArray get_dependencies(const String &p_path);
 	bool has_cached(const String &p_path);

@@ -121,17 +121,20 @@ public:
 class PhysicsRayQueryParameters3D;
 class PhysicsPointQueryParameters3D;
 class PhysicsShapeQueryParameters3D;
+class PhysicsRayQueryResult3D;
+class PhysicsIntersectionResult3D;
+class PhysicsRestInfoResult3D;
 
 class PhysicsDirectSpaceState3D : public Object {
 	GDCLASS(PhysicsDirectSpaceState3D, Object);
 
 private:
-	Dictionary _intersect_ray(RequiredParam<PhysicsRayQueryParameters3D> rp_ray_query);
-	TypedArray<Dictionary> _intersect_point(RequiredParam<PhysicsPointQueryParameters3D> rp_point_query, int p_max_results = 32);
-	TypedArray<Dictionary> _intersect_shape(RequiredParam<PhysicsShapeQueryParameters3D> rp_shape_query, int p_max_results = 32);
+	Ref<PhysicsRayQueryResult3D> _intersect_ray(RequiredParam<PhysicsRayQueryParameters3D> rp_ray_query);
+	TypedArray<PhysicsIntersectionResult3D> _intersect_point(RequiredParam<PhysicsPointQueryParameters3D> rp_point_query, int p_max_results = 32);
+	TypedArray<PhysicsIntersectionResult3D> _intersect_shape(RequiredParam<PhysicsShapeQueryParameters3D> rp_shape_query, int p_max_results = 32);
 	Vector<real_t> _cast_motion(RequiredParam<PhysicsShapeQueryParameters3D> rp_shape_query);
 	TypedArray<Vector3> _collide_shape(RequiredParam<PhysicsShapeQueryParameters3D> rp_shape_query, int p_max_results = 32);
-	Dictionary _get_rest_info(RequiredParam<PhysicsShapeQueryParameters3D> rp_shape_query);
+	Ref<PhysicsRestInfoResult3D> _get_rest_info(RequiredParam<PhysicsShapeQueryParameters3D> rp_shape_query);
 
 protected:
 	static void _bind_methods();
@@ -935,6 +938,62 @@ public:
 
 	void set_exclude(const TypedArray<RID> &p_exclude);
 	TypedArray<RID> get_exclude() const;
+};
+
+class PhysicsRayQueryResult3D : public RefCounted {
+	GDCLASS(PhysicsRayQueryResult3D, RefCounted);
+
+	PhysicsDirectSpaceState3D::RayResult result;
+
+protected:
+	static void _bind_methods();
+
+public:
+	PhysicsDirectSpaceState3D::RayResult *get_result_ptr() { return &result; }
+
+	const Vector3 &get_position() const { return result.position; }
+	const Vector3 &get_normal() const { return result.normal; }
+	RID get_rid() const { return result.rid; }
+	ObjectID get_collider_id() const { return result.collider_id; }
+	Object *get_collider() const { return result.collider; }
+	int get_shape() const { return result.shape; }
+	int get_face_index() const { return result.face_index; }
+};
+
+class PhysicsIntersectionResult3D : public RefCounted {
+	GDCLASS(PhysicsIntersectionResult3D, RefCounted);
+
+	PhysicsDirectSpaceState3D::ShapeResult result;
+
+protected:
+	static void _bind_methods();
+
+public:
+	PhysicsDirectSpaceState3D::ShapeResult *get_result_ptr() { return &result; }
+
+	RID get_rid() const { return result.rid; }
+	ObjectID get_collider_id() const { return result.collider_id; }
+	Object *get_collider() const { return result.collider; }
+	int get_shape() const { return result.shape; }
+};
+
+class PhysicsRestInfoResult3D : public RefCounted {
+	GDCLASS(PhysicsRestInfoResult3D, RefCounted);
+
+	PhysicsDirectSpaceState3D::ShapeRestInfo result;
+
+protected:
+	static void _bind_methods();
+
+public:
+	PhysicsDirectSpaceState3D::ShapeRestInfo *get_result_ptr() { return &result; }
+
+	const Vector3 &get_point() const { return result.point; }
+	const Vector3 &get_normal() const { return result.normal; }
+	RID get_rid() const { return result.rid; }
+	ObjectID get_collider_id() const { return result.collider_id; }
+	int get_shape() const { return result.shape; }
+	const Vector3 &get_linear_velocity() const { return result.linear_velocity; }
 };
 
 class PhysicsTestMotionParameters3D : public RefCounted {

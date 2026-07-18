@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="ResourceLoaderDetour" inherits="RefCounted" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		Intercepts every resource loaded by [ResourceLoader].
+	</brief_description>
+	<description>
+		A detour is given every resource right after it was loaded by a [ResourceFormatLoader], but before it is registered in the resource cache and handed over to whoever requested the load. Extend this class, override [method _on_load] and register the instance with [method ResourceLoader.add_detour] to preprocess resources as they come in.
+		This applies to every resource that is actually loaded, no matter how the load was requested: [method ResourceLoader.load], [method ResourceLoader.load_threaded_request], [method @GDScript.preload], or an internal load of a dependency (for example, a material referenced by a scene). Resources served from the resource cache do not go through the detours again, as they were already detoured when they were first loaded.
+		Override [method _get_recognized_extensions] to only be called for the file types the detour actually cares about.
+		[codeblock]
+		extends ResourceLoaderDetour
+
+		func _get_recognized_extensions() -> PackedStringArray:
+		    return ["tres", "res"]
+
+		func _on_load(resource: Resource) -> Resource:
+		    if resource is Material:
+		        resource.resource_name = "detoured"
+		    return resource
+		[/codeblock]
+		Multiple detours can be installed. They are chained in registration order, each one receiving the resource returned by the previous one.
+		[b]Note:[/b] Loads run on whichever thread requested them, which is often a thread from the [WorkerThreadPool]. Detours must therefore be thread-safe, and must not assume they run on the main thread.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="_get_recognized_extensions" qualifiers="virtual const">
+			<return type="PackedStringArray" />
+			<description>
+				Called once, when the detour is registered with [method ResourceLoader.add_detour]. Returns the file extensions this detour is interested in, without the leading dot (for example [code]["tres", "res"][/code]). [method _on_load] is then only called for resources whose path ends with one of them, which means unrecognized resource types don't pay for the detour at all.
+				If this method is not overridden, or returns an empty array, the detour receives [b]every[/b] loaded resource.
+				[b]Note:[/b] The extension is matched against the path the resource was requested with, which for imported resources is the source file (for example [code]png[/code] for a texture, not the [code]ctex[/code] file it is imported to).
+				[b]Note:[/b] This is queried a single time, at registration. To change the recognized extensions, unregister the detour with [method ResourceLoader.remove_detour] and register it again.
+			</description>
+		</method>
+		<method name="_on_load" qualifiers="virtual">
+			<return type="Resource" />
+			<param index="0" name="resource" type="Resource" />
+			<description>
+				Called with every [param resource] that finished loading and whose extension is recognized by [method _get_recognized_extensions], before it is passed on to the load requester. The returned resource is what the requester will receive, which makes it possible to swap the loaded resource for a different one.
+				Returning [code]null[/code] keeps [param resource] as-is, so an implementation that only modifies the resource in place does not have to return anything. To replace the resource, return the replacement instead.
+				[b]Note:[/b] The resource is not registered in the resource cache yet at this point, which is why returning a replacement works: the replacement is what gets cached under the loaded path. Because of this, avoid returning a resource that is already cached under a different path, as it would be repathed.
+			</description>
+		</method>
+	</methods>
+</class>

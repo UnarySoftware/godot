@@ -350,6 +350,9 @@ void register_server_types() {
 	GDREGISTER_CLASS(PhysicsShapeQueryParameters3D);
 	GDREGISTER_CLASS(PhysicsTestMotionParameters3D);
 	GDREGISTER_CLASS(PhysicsTestMotionResult3D);
+	GDREGISTER_CLASS(PhysicsRayQueryResult3D);
+	GDREGISTER_CLASS(PhysicsIntersectionResult3D);
+	GDREGISTER_CLASS(PhysicsRestInfoResult3D);
 
 	GLOBAL_DEF(PropertyInfo(Variant::STRING, PhysicsServer3DManager::setting_property_name, PROPERTY_HINT_ENUM, "DEFAULT"), "DEFAULT");
 
