@@ -365,8 +365,8 @@ void RenderForwardClustered::_render_list_template(RenderingDevice::DrawListID p
 		} else {
 #ifdef DEBUG_ENABLED
 			if (unlikely(get_debug_draw_mode() == RSE::VIEWPORT_DEBUG_DRAW_LIGHTING)) {
-				material_uniform_set = scene_shader.default_material_uniform_set;
-				shader = scene_shader.default_material_shader_ptr;
+				material_uniform_set = scene_shader.debug_lighting_material_uniform_set;
+				shader = scene_shader.debug_lighting_material_shader_ptr;
 			} else if (unlikely(get_debug_draw_mode() == RSE::VIEWPORT_DEBUG_DRAW_OVERDRAW)) {
 				material_uniform_set = scene_shader.overdraw_material_uniform_set;
 				shader = scene_shader.overdraw_material_shader_ptr;
